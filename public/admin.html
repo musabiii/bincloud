@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Управление · BinCloud</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/admin.css"><script defer src="/admin.js"></script></head>
+<body>
+<header><a class="brand" href="/">BinCloud</a><a href="/">К загрузке</a></header>
+<main>
+<section id="login"><h2>Вход в админку</h2>
+<form id="auth"><label for="password">Пароль администратора</label>
+<input id="password" type="password" required autocomplete="current-password"><button>Войти</button></form></section>
+<p id="notice" role="status"></p><p id="error" role="alert"></p>
+<div id="panel" hidden>
+<div class="row"><h1>Управление</h1><button class="light" id="logout">Выйти</button></div>
+<section>
+<h2>Лимиты загрузки</h2>
+<form id="limits">
+<label>На ссылку, МБ<input id="perBin" type="number" min="1" required></label>
+<label>На весь сервер, МБ<input id="total" type="number" min="1" required></label>
+<button>Сохранить</button>
+</form>
+<p id="message" role="status">Изменения применяются к новым загрузкам. Существующие файлы сохранятся.</p>
+</section>
+<section>
+<h2>Срок хранения</h2>
+<form id="retention">
+<label>По умолчанию, мин<input id="minutes" type="number" min="1" max="100000000" required></label>
+<label>Максимальный, мин<input id="maxMinutes" type="number" min="1" max="100000000" required></label>
+<button>Сохранить</button>
+</form>
+<p id="timeMessage" role="status">Только для новых ссылок. Срок действующих ссылок не изменится.</p>
+</section>
+<section>
+<div class="row"><h2>ClamAV</h2><button class="light" id="avRefresh">Обновить статус</button></div>
+<p id="avStatus" role="status"></p>
+<form id="antivirus">
+<label><input id="enabled" type="checkbox">Проверять файлы на вирусы</label>
+<label>Максимальный размер файла для проверки, МБ<input type="number" id="maxMB" required min="1" max="1024"></label>
+<label><input id="blockUnknown" type="checkbox">Блокировать скачивание непроверенных файлов</label>
+<label><input id="blockEncrypted" type="checkbox">Блокировать архивы с паролем</label>
+<p>Пока идёт проверка, скачивание закрыто. При включении проверяются и ранее загруженные непроверенные файлы. При обнаружении угрозы файл удаляется автоматически.</p>
+<p>Чтобы разрешить скачивание распознанных архивов с паролем, снимите обе блокировки. Содержимое таких архивов проверить нельзя.</p>
+<div class="row"><button>Сохранить</button><button type="button" class="light" id="retry">Повторить после ошибок</button></div>
+<p id="avMessage" role="status"></p>
+</form>
+<details id="history"><summary>Журнал угроз <span id="events"></span></summary><div id="threats"></div></details>
+</section>
+<section>
+<details><summary>Сменить пароль администратора</summary>
+<form id="changePassword">
+<label>Текущий пароль<input id="current" type="password" required autocomplete="current-password"></label>
+<label>Новый пароль<input id="nextPassword" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+<label>Повторите пароль<input id="repeat" type="password" required maxlength="256" autocomplete="new-password"></label>
+<p>От 12 до 256 символов. После смены пароля войдите заново.</p>
+<button>Сменить пароль</button>
+</form></details>
+</section>
+<section>
+<div class="row"><h2>Хранилища <span id="count"></span></h2><button class="light" id="refresh">Обновить</button></div>
+<p id="summary"></p><progress id="space"></progress>
+<div id="rows"></div>
+<div class="row" id="pages"><button id="prev" class="light">Назад</button><span id="page"></span><button id="next" class="light">Далее</button></div>
+</section></div></main>
+<dialog id="confirm"><h2>Удалить хранилище?</h2><p id="details"></p>
+<p>Ссылка перестанет работать. Восстановить файлы будет невозможно.</p>
+<div class="row"><button id="cancel" class="light" autofocus>Отмена</button><button id="remove" class="danger">Удалить</button></div></dialog>
+</body></html>

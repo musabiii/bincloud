@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BinCloud — временный обмен файлами на своём сервере | Docker Compose</title>
+<meta name="description" content="Файлообменник BinCloud для своего сервера. Временные ссылки, QR-коды, скачивание ZIP, автоматическое удаление, ClamAV и админка. Установка через Docker Compose.">
+<link rel="canonical" href="https://musabiii.github.io/bincloud/">
+<link rel="icon" href="favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BinCloud — временный обмен файлами на своём сервере">
+<meta property="og:description" content="Одна ссылка на несколько файлов. QR-коды, ZIP, антивирус ClamAV и автоматическое удаление.">
+<meta property="og:url" content="https://musabiii.github.io/bincloud/">
+<meta property="og:image" content="https://musabiii.github.io/bincloud/upload.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"BinCloud","description":"Self-hosted temporary file sharing with expiring links, QR codes and optional ClamAV scanning.","codeRepository":"https://github.com/musabiii/bincloud","programmingLanguage":"JavaScript","runtimePlatform":"Node.js","url":"https://musabiii.github.io/bincloud/"}
+</script>
+<style>
+*{box-sizing:border-box}html{font:17px/1.6 system-ui,sans-serif;color:#202239;background:#f7f7ff}body{max-width:1150px;margin:auto;padding:0 5%}header,footer,.brand,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}header,footer{padding:26px 0}.brand{font-size:23px;font-weight:750;letter-spacing:-1px}.brand img{width:38px}a{color:#5738cc;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}section{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:5%;padding:50px 0}h1,h2{line-height:1.1;letter-spacing:-.04em;margin:0}h1{font-size:clamp(36px,4.4vw,57px)}h2{font-size:clamp(30px,3vw,42px)}p{color:#525976}nav{justify-content:flex-start;flex-wrap:wrap;margin-top:28px}.cta{background:#6946eb;color:white;border-radius:12px;padding:12px 20px}picture img{width:100%;height:auto;display:block;border-radius:22px;border:1px solid #e1dff6;box-shadow:0 22px 70px #3924a41a}#start{display:block;border-block:1px solid #dedff1}pre{overflow:auto;padding:22px;background:#22223c;color:#eeeaff;border-radius:16px;font-size:15px}footer{border-top:1px solid #dedff1;flex-wrap:wrap}footer p{max-width:680px;font-size:15px}
+@media(max-width:780px){section{display:flex;flex-direction:column;gap:30px;padding:30px 0}picture{order:2;width:100%}header{font-size:14px}nav{font-size:16px}}
+</style></head>
+<body>
+<header><div class="brand"><img src="favicon.svg" alt="">BinCloud</div><a href="https://github.com/musabiii/bincloud">GitHub ↗</a></header>
+<main>
+<section>
+<div><h1>Временный обмен файлами на своём сервере</h1>
+<p>BinCloud создаёт ссылку после первой загрузки. Добавляйте файлы в ту же папку, делитесь QR-кодом и скачивайте всё одним ZIP. Когда срок истечёт, сервер удалит файлы.</p>
+<nav><a class="cta" href="#start">Установить</a><a href="https://github.com/musabiii/bincloud/blob/main/README.ru.md">Инструкция ↗</a></nav></div>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="share.png"><img src="sharing.gif" width="882" height="766" alt="Загрузка файлов, копирование ссылки и показ QR-кода в BinCloud"></picture>
+</section>
+<section id="start"><h2>Запуск через Docker Compose</h2>
+<p>На компьютере с Git и Docker Compose выполните три команды.</p>
+<pre><code>git clone https://github.com/musabiii/bincloud.git
+cd bincloud
+docker compose up -d --build</code></pre>
+<p>Откройте <code>http://127.0.0.1:3000</code> на этом компьютере. Чтобы передавать файлы через интернет, подключите HTTPS-домен и задайте <code>PUBLIC_URL</code>. На этой странице размещены только демонстрации.</p></section>
+<section>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="admin.png"><img loading="lazy" src="admin.gif" width="882" height="766" alt="Настройка лимита, срока хранения и антивируса ClamAV"></picture>
+<div><h2>Лимиты и антивирус</h2><p>По умолчанию ссылка действует час и вмещает 1 ГБ. В админке можно изменить срок и объём, включить проверку ClamAV и удалить хранилище досрочно.</p>
+<a href="https://github.com/musabiii/bincloud/blob/main/README.ru.md#администрирование">Как настроить сервер →</a></div>
+</section></main>
+<footer lang="en"><p>BinCloud is a self-hosted file sharing app for temporary uploads, expiring links, QR codes and ZIP downloads. Deploy it with Docker Compose or Coolify.</p><a href="https://github.com/musabiii/bincloud#readme">English guide ↗</a></footer>
+</body></html>

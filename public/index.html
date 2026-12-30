@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BinCloud — временный обмен файлами по ссылке и QR-коду</title>
+<meta name="description" content="Передавайте файлы по временной ссылке или QR-коду без регистрации. Выберите срок хранения, добавляйте файлы и скачивайте их одним ZIP-архивом.">
+<meta property="og:title" content="BinCloud — временный обмен файлами">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Загрузите файлы, выберите срок хранения и поделитесь ссылкой или QR-кодом.">
+<!-- site-url -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body>
+<header><a class="brand" href="/"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#7050ee"/><path d="M12 29a7 7 0 0 1-1-14 9.5 9.5 0 0 1 18 2 6 6 0 0 1-1 12" fill="white"/><path d="M20 30V18m-5 5 5-5 5 5" stroke="#7050ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>BinCloud</a>
+<button id="prefs" class="light" data-icon="settings">Настройки</button></header>
+<main>
+<h1 id="title">Передайте файлы по ссылке</h1>
+<p id="intro">Загрузите файлы и поделитесь ссылкой или QR-кодом</p>
+<section hidden id="card">
+<div hidden id="share">
+<label for="link">Ссылка для скачивания</label>
+<div class="row"><input id="link" readonly><button id="copy" data-icon="copy">Копировать</button><button id="qr" class="light" data-icon="qr">QR-код</button></div>
+<div class="meta"><span id="usage"></span><span id="timer" data-icon="clock"></span></div>
+<progress id="meter"></progress>
+<div class="row archive"><b id="fileCount"></b><a id="zip" data-icon="download" download><span id="zipLabel"></span></a></div>
+<div id="list"></div>
+</div>
+<div id="drop">
+<img src="/folder.svg" alt="" width="210">
+<h2>Перетащите файлы сюда</h2>
+<p>или выберите их на устройстве</p>
+<button id="pick" data-icon="plus">Выбрать файлы</button><input id="files" type="file" multiple hidden>
+</div>
+<div id="options"><div><label for="ttl" data-icon="clock">Срок хранения</label><select id="ttl"></select></div>
+<div><label data-icon="storage">Лимит на ссылку</label><strong id="limit"></strong></div></div>
+<div id="busy" hidden><span id="state"></span><progress id="percent" max="100"></progress></div>
+<button id="deleteBin" hidden data-icon="trash">Удалить хранилище</button>
+</section>
+<p role="alert" id="error"></p>
+<div id="note" data-icon="shield">Файлы удалятся автоматически по истечении срока</div>
+<section id="mine" hidden aria-labelledby="mineTitle">
+<h2 id="mineTitle">Мои активные хранилища <span id="mineCount"></span></h2>
+<p>Созданы в этом браузере</p>
+<div id="mineList"></div>
+</section>
+<a id="new" href="/" hidden>Создать новую ссылку</a>
+</main>
+<dialog id="deletion" aria-labelledby="deleteTitle">
+<h2 id="deleteTitle"></h2><p id="deleteInfo"></p>
+<div class="row"><button id="cancelDelete" class="light" autofocus>Отмена</button><button id="confirmDelete">Удалить</button></div>
+</dialog>
+<dialog id="settings"><form method="dialog"><h2>Настройки</h2><label for="defaultTime">Срок хранения по умолчанию</label><select id="defaultTime"></select><p>Для новых ссылок в этом браузере</p><div class="row"><button value="cancel" class="light">Отмена</button><button value="save">Сохранить</button></div></form></dialog>
+<dialog id="code"><h2>Открыть на телефоне</h2><img id="matrix" alt="QR-код ссылки"><p id="hint"></p><form method="dialog"><button>Закрыть</button></form></dialog>
+</body></html>

@@ -1,0 +1,31 @@
+services:
+  bincloud:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/config').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    environment:
+      CLAMAV_HOST: clamav
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      MAX_MB: ${MAX_MB:-1024}
+      TOTAL_MB: ${TOTAL_MB:-20480}
+      DEFAULT_MINUTES: ${DEFAULT_MINUTES:-60}
+      MAX_MINUTES: ${MAX_MINUTES:-10080}
+    volumes:
+      - bincloud-data:/data
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - ./clamd.conf:/etc/clamav/clamd.conf:ro
+      - signatures:/var/lib/clamav
+volumes:
+  signatures:
+  bincloud-data:

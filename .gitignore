@@ -1,0 +1,12 @@
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.blob
+admin-password.txt
+*.pem
+*.key
+*.log
+.check*/

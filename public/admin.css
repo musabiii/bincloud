@@ -1,0 +1,47 @@
+main{width:min(920px,92%);text-align:left;margin-top:24px}
+h1{font-size:36px}
+section{margin-top:22px}
+#login{width:min(400px,100%);margin:12vh auto 0}
+#login h2,#error{text-align:center}
+#auth{margin-top:24px}
+input,#auth button{display:block;width:100%;margin-top:8px;font-size:16px}
+input{color:#202239}
+#auth button{margin-top:18px}
+#limits,#retention,.bin{display:flex;align-items:end;gap:14px;margin-top:20px}
+#panel form label{flex:1;min-width:0}
+summary{cursor:pointer;font-size:18px;font-weight:600}
+#changePassword{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+#changePassword p{grid-column:span 2;align-self:center}
+#message,#timeMessage,#changePassword p,#summary,.bin span,#rows>p{font-size:14px;color:var(--muted);margin-top:12px}
+#notice{text-align:center;color:#236d54;margin-top:12px}
+#antivirus{display:grid;gap:14px;margin:18px 0}
+#antivirus label{display:flex;align-items:center;gap:12px;color:inherit;flex-wrap:wrap}
+#antivirus input{margin:0;width:108px;padding:8px}
+#antivirus input[type=checkbox]{width:19px;height:19px;accent-color:var(--purple)}
+#antivirus .row{justify-content:start;flex-wrap:wrap;margin:0}
+#antivirus p,#history p,#avStatus{font-size:14px;overflow-wrap:anywhere}
+#avStatus,#history p{margin-top:12px}
+#avStatus.online,#antivirus #avMessage{color:#17724e}
+#avStatus.offline,#events{color:#ad304a}
+#history{border-top:1px solid var(--border);padding-top:16px}
+#threats{max-height:300px;overflow:auto}
+#count{color:var(--purple)}
+.bin{align-items:center;margin:0;padding:16px 0;border-bottom:1px solid var(--border)}
+.bin div{flex:1}
+.bin span{display:block;margin-top:5px}
+.bin a:hover{text-decoration:underline}
+.bin button,#refresh,#pages button{font-size:14px;padding:10px 12px}
+.danger{color:#b52442;background:#fff0f3}
+#remove{background:#bd2746;color:white}
+#rows>p{text-align:center;padding:24px}
+#details{overflow-wrap:anywhere}
+@media(max-width:680px){
+#limits,#retention,.bin{flex-wrap:wrap}
+#panel form button,.bin div{flex-basis:100%}
+#changePassword{display:flex;flex-direction:column}
+h1{font-size:28px}
+h2{font-size:19px}
+#panel form label{flex-basis:100%}
+.bin{justify-content:space-between}
+.bin a{font-size:14px}
+}

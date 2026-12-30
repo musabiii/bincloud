@@ -1,0 +1,110 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{font:16px "Segoe UI",Arial,sans-serif;color:#202239;--purple:#6946eb;--muted:#69718b;--border:#e5e5f1}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 40%,#eeeaff,transparent 52%),radial-gradient(ellipse at 92% 70%,#e8efff,transparent 52%),#f8f8ff}
+header,.row,.meta,#options,.file{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:26px 6%}
+a{text-decoration:none;color:var(--purple);font-weight:600}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;color:#1c1e34;font-weight:750;letter-spacing:-.9px}
+.brand svg{width:39px}
+[data-icon]{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+svg{width:19px;flex-shrink:0}
+main{text-align:center;width:min(680px,92%);margin:clamp(24px,6vh,84px) auto 0;padding-bottom:48px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,3.3vw,44px);line-height:1.13;letter-spacing:-1.6px}
+p{color:var(--muted);line-height:1.5}
+#intro{margin:14px auto 32px;font-size:18px}
+section,dialog{background:white;border:1px solid var(--border);border-radius:26px;padding:26px;box-shadow:0 20px 60px #36308010,0 3px 8px #36308006}
+#drop{background:#f8f7ff;border:2px dashed #c3b6ff;border-radius:18px;padding:32px 10px 38px;cursor:pointer;transition:.2s}
+#drop:hover,#drop.over{border-color:var(--purple);background:#f2efff}
+h2{font-size:23px;letter-spacing:-.6px}
+#drop h2{margin:10px 0 5px}
+button,input,select{font:inherit;border:1px solid var(--border);border-radius:11px;padding:12px 16px;color:inherit;background:white;min-width:0}
+button,select{cursor:pointer}
+button{color:white;background:var(--purple);font-weight:600;border-color:transparent}
+button:hover{filter:brightness(.95)}
+button:disabled{opacity:.6;cursor:wait}
+button.light{background:#ffffffba;color:#41445c;border-color:#dedfed}
+#prefs{font-size:14px;padding:10px 15px}
+#pick{padding:14px 26px;margin-top:22px;box-shadow:0 5px 12px #5732ce30}
+#pick svg{width:21px}
+#options{margin:25px 0 1px;text-align:left;gap:0}
+#options>div{width:50%;padding:0 6%}
+#options>div+div{border-left:1px solid var(--border)}
+label,.meta,#note,.file small,dialog p{font-size:14px;color:var(--muted)}
+label svg,#timer svg{color:var(--purple)}
+select,strong{display:block;font-weight:600;font-size:17px}
+#ttl,strong{border:none;padding:0;margin:6px 0 0 27px;height:26px}
+#note,#new{margin-top:24px}
+#new{display:block}
+#mine{margin-top:22px;text-align:left}
+#mine h2{font-size:20px}
+#mineCount{color:var(--purple)}
+#mine p,.owned small{font-size:14px;color:var(--muted);font-weight:400}
+#mine p{margin:4px 0 16px}
+.owned{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--border)}
+.owned:last-child{padding-bottom:0}
+.owned>svg:first-child{width:40px;padding:9px;border-radius:11px;background:#f1eeff}
+.owned>span{min-width:0;flex:1}
+.owned b,.owned small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.owned b{font-weight:600;color:#202239}
+.owned:hover b{color:var(--purple)}
+.owned small{margin-top:4px}
+.owned time{font-size:14px;font-variant-numeric:tabular-nums}
+main:has(#mine:not([hidden])) #drop{padding:18px 8px}
+main:has(#mine:not([hidden])) #drop img{width:124px}
+main:has(#mine:not([hidden])) #pick{margin-top:14px}
+@media(max-width:480px){
+  .owned{gap:7px}
+  .owned>svg:first-child{display:none}
+  .owned small,.owned time{font-size:13px}
+  #mine h2{font-size:18px}
+}
+#error:not(:empty){margin-top:18px;color:#ad304a}
+dialog{width:min(390px,92%);text-align:center;color:inherit}
+dialog::backdrop{background:#17143563;backdrop-filter:blur(4px)}
+dialog p{margin:10px 0 22px}
+dialog label{display:block;margin:24px 0 8px}
+dialog select,#matrix,dialog button{width:100%}
+#share{text-align:left}
+.row{margin-top:10px;gap:8px}
+#link{flex:1;background:#f8f8fd}
+.meta{margin-top:26px}
+progress{display:block;width:100%;height:7px;appearance:none;border:0;margin:12px 0;background:#eeeefa;border-radius:10px;overflow:hidden;accent-color:var(--purple)}
+progress::-webkit-progress-bar{background:#eeeefa}
+progress::-webkit-progress-value{background:var(--purple)}
+.file{padding:15px 0;border-bottom:1px solid var(--border)}
+.archive{margin-top:20px;flex-wrap:wrap}
+#zip{background:#f1eeff;padding:10px 13px;border-radius:11px;font-size:14px}
+#zip:hover{background:#e5deff}
+.file span{flex:1;overflow-wrap:anywhere;font-weight:600}
+.file small{display:block;font-weight:400;margin-top:4px}
+.file .clean{color:#17724e}
+.file .verified{flex:none;display:grid;place-items:center;color:#138356}
+.verified svg{width:24px;fill:#e2f8ee;stroke-width:2}
+.file .pending{color:var(--purple)}
+.file .pending [data-scan-start]{font-weight:inherit}
+.file .infected{color:#b52442}
+.file :is(.error,.encrypted,.large){color:#92600f}
+.file>svg,.file a{width:42px;padding:10px;background:#f1eeff;color:var(--purple);border-radius:11px}
+.file a{display:grid;place-items:center}
+.removeFile,#deleteBin{color:#b52442;background:transparent}
+.removeFile{display:grid;place-items:center;padding:9px;flex-shrink:0}
+#deleteBin{margin-top:16px;padding:8px 12px;font-size:14px}
+.removeFile:hover,#deleteBin:hover{background:#fff0f3}
+#deleteInfo{overflow-wrap:anywhere;white-space:pre-line}
+#confirmDelete{background:#bd2746}
+#list>p{text-align:center;padding:18px 0}
+#drop.compact{margin-top:20px;padding:16px}
+.compact img,.compact h2,.compact p{display:none}
+.compact #pick{margin:0;background:transparent;color:var(--purple);box-shadow:none;padding:0}
+#busy{margin-top:18px;overflow-wrap:anywhere}
+@media(max-width:600px){
+.file{gap:6px}.file .removeFile{padding:7px}
+header{padding:18px 4%}.brand{font-size:21px}.brand svg{width:34px}
+main{margin-top:28px}#intro{font-size:16px;margin:12px auto 22px}
+section{padding:14px;border-radius:20px}#drop{padding:24px 4px}#drop img{width:165px}
+h2{font-size:20px}#options{margin:18px 0 6px}#options>div{padding:0 3%}
+label,.meta,#note{font-size:13px}#options svg{display:none}#ttl,strong{margin-left:0;font-size:15px}
+.row{flex-wrap:wrap}#link{flex-basis:100%}.row button{flex:auto;font-size:14px;padding:12px 7px}
+}
