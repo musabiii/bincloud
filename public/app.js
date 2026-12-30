@@ -20,8 +20,8 @@ let id = location.pathname.slice(3)
 const key = 'bincloud.owner.'
 let owner = id ? localStorage.getItem(key+id) : null
 const report = e => $('error').textContent=e.message
-async function request(path,method='GET') {
-  const res = await fetch(path,{method,headers:owner?{'X-Owner':owner}:{}})
+async function request(path,method='GET',signal) {
+  const res = await fetch(path,{method,signal,headers:owner?{'X-Owner':owner}:{}})
   const data = await res.json()
   if(!res.ok) throw Object.assign(Error(data.error),{status:res.status})
   return data
@@ -261,13 +261,23 @@ async function init() {
   setInterval(refresh,10000)
   setInterval(()=>{if(bin?.files.some(f=>f.scan==='pending')) refresh()},1500)
 }
-function upload(file) {
+function upload(file,signal,hasMore) {
   return new Promise((resolve,reject)=>{
     const xhr=new XMLHttpRequest()
     const params=new URLSearchParams({name:file.name,minutes:$('ttl').value})
     xhr.open('POST','/bins'+(id?'/'+id:'')+'?'+params)
     xhr.setRequestHeader('X-Owner',owner)
     xhr.responseType='json'
+    const abort=()=>xhr.abort()
+    signal.addEventListener('abort',abort,{once:true})
+    xhr.onloadend=()=>signal.removeEventListener('abort',abort)
+    xhr.onabort=()=>reject(signal.reason)
+    xhr.upload.onload=()=>{
+      // The server may already have saved the file. Keep its response and owner key.
+      signal.removeEventListener('abort',abort)
+      $('cancelUpload').hidden=!hasMore
+      $('cancelUpload').textContent='Отменить очередь'
+    }
     xhr.upload.onprogress=e=>{ if(e.lengthComputable) $('percent').value=e.loaded/e.total*100 }
     xhr.onload=()=>xhr.status===200 && xhr.response?.id ? resolve(xhr.response) : reject(Error(xhr.response?.error || 'Загрузка отклонена сервером'))
     xhr.onerror=()=>reject(Error('Не удалось загрузить файл. Проверьте соединение.'))
@@ -276,6 +286,13 @@ function upload(file) {
 }
 async function add(files) {
   if(!files.length || busy || deleting || expired || !config || (id && !bin?.owner)) return
+  const controller=new AbortController()
+  const {signal}=controller
+  $('cancelUpload').onclick=()=>{
+    $('cancelUpload').disabled=true
+    controller.abort()
+  }
+  $('uploadNotice').textContent=''
   $('deleteBin').disabled=true
   $('receiveCode').disabled=true
   busy=$('pick').disabled=$('ttl').disabled=true
@@ -283,30 +300,40 @@ async function add(files) {
   $('error').textContent=''
   owner ||= Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')
   const errors=[]
+  const reveal=setTimeout(()=>$('busy').scrollIntoView({block:'nearest'}),300)
   try {
-    for(const file of files) {
-      $('state').textContent='Загрузка · '+file.name
+    for(const [index,file] of files.entries()) {
+      if(signal.aborted) break
+      $('cancelUpload').hidden=$('cancelUpload').disabled=false
+      $('cancelUpload').textContent='Отменить'
+      $('state').textContent=(files.length>1?'Загрузка '+(index+1)+' из '+files.length:'Загрузка')+' · '+file.name
       $('percent').value=0
       try {
         if(file.size+(bin?.files.reduce((n,f)=>n+f.size,0)||0)>config.limit) {
-          config.limit=(await get('/config')).limit
+          config.limit=(await request('/config','GET',signal)).limit
           $('limit').textContent=bytes(config.limit)
           if(file.size+(bin?.files.reduce((n,f)=>n+f.size,0)||0)>config.limit) throw Error('Недостаточно места по этой ссылке')
         }
-        const data=await upload(file)
+        const data=await upload(file,signal,index+1<files.length)
         if(!id) {
           history.replaceState(null,'','/b/'+data.id)
           localStorage.setItem(key+data.id,owner)
         }
         render(data)
-      } catch(e) { errors.push(file.name+' — '+e.message) }
+      } catch(e) {
+        if(e===signal.reason) break
+        errors.push(file.name+' — '+e.message)
+      }
     }
   } finally {
+    clearTimeout(reveal)
     $('error').textContent=errors.join(' · ')
     busy=$('pick').disabled=$('ttl').disabled=false
     $('deleteBin').disabled=false
     $('receiveCode').disabled=false
     $('busy').hidden=true
+    $('cancelUpload').onclick=null
+    if(signal.aborted) $('uploadNotice').textContent='Загрузка отменена.'
   }
 }
 $('drop').onclick=e=>{if(e.target!==$('files')) $('files').click()}

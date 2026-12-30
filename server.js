@@ -211,18 +211,33 @@ async function upload(req,id,url) {
   const file = token()
   const key = id || token()
   pending.set(file,{bin:key,size})
+  const output=fs.createWriteStream(blob(file),{flags:'wx'})
+  let created=false
+  output.once('open',()=>{created=true})
+  let saved=false
   try {
-    await pipeline(req,fs.createWriteStream(blob(file),{flags:'wx'}))
+    await pipeline(req,output)
     check(!id || find(id),410,'Срок хранения истёк')
     db.exec('BEGIN')
     try {
       if (!id) query('INSERT INTO bins VALUES (?,?,?)').run(key,owner,Date.now()+ttl*60000)
       query('INSERT INTO files(id,bin,name,size,scan) VALUES (?,?,?,?,?)').run(file,key,name,size,scanner.initial(size))
       db.exec('COMMIT')
+      saved=true
     } catch(e) { db.exec('ROLLBACK'); throw e }
     scanner.wake()
     return key
-  } finally { pending.delete(file) }
+  } finally {
+    pending.delete(file)
+    const discard=()=>{
+      if(!created) return
+      try {fs.rmSync(blob(file),{force:true})} catch(e){console.error(e.message)}
+    }
+    if(!saved){
+      if(output.closed) discard()
+      else output.once('close',discard)
+    }
+  }
 }
 function archiveName(original,used) {
   let name=original.normalize().replace(/[\\/:*?"<>|]/g,'_').trim().replace(/[. ]+$/,'') || 'file'
@@ -332,7 +347,7 @@ const server = http.createServer(async (req,res)=>{
       'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(item.name).replace(/'/g,'%27')})
     await pipeline(fs.createReadStream(blob(file)),res)
   } catch(e) {
-    if (!e.status) console.error(e.message)
+    if (!e.status && !req.aborted) console.error(e.message)
     if (!res.headersSent) send({error:e.status?e.message:'Ошибка сервера'},e.status||500)
   }
 })

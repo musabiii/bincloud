@@ -31,7 +31,11 @@
 </div>
 <div id="options"><div><label for="ttl" data-icon="clock">Срок хранения</label><select id="ttl"></select></div>
 <div><label data-icon="storage">Лимит на ссылку</label><strong id="limit"></strong></div></div>
-<div id="busy" hidden><span id="state"></span><progress id="percent" max="100"></progress></div>
+<div id="busy" hidden>
+  <div class="row"><span id="state" role="status"></span><button id="cancelUpload" type="button">Отменить</button></div>
+  <progress id="percent" max="100" aria-label="Загрузка файла"></progress>
+</div>
+<p id="uploadNotice" role="status"></p>
 <button id="deleteBin" hidden data-icon="trash">Удалить хранилище</button>
 <button id="receiveCode" class="pairButton" data-icon="devices" hidden>Получить по коду</button>
 </section>

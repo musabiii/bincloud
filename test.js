@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import fs from 'node:fs'
 import {chromium} from 'playwright-core'
 import net from 'node:net'
+import http from 'node:http'
 import {setTimeout as delay} from 'node:timers/promises'
 import {fromBufferPromise} from 'yauzl'
 import {text} from 'node:stream/consumers'
@@ -286,6 +287,65 @@ test('ClamAV — политика выдачи и очередь',async t=>{
     await settings(0)
     assert.equal((await fetch(bad.file)).status,403)
   }
+})
+
+test('Отмена загрузки освобождает место и останавливает очередь',async t=>{
+  const dir=fs.mkdtempSync('.check-')
+  const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',DATA_DIR:dir,MAX_MB:'1',TOTAL_MB:'1',ADMIN_PASSWORD:'',PUBLIC_URL:''},stdio:['ignore','pipe','inherit']})
+  t.after(async()=>{
+    if(server.exitCode===null){server.kill();await once(server,'exit')}
+    fs.rmSync(dir,{recursive:true,force:true})
+  })
+  const base=String((await once(server.stdout,'data'))[0]).trim().split(' ')[1].replace('localhost','127.0.0.1')
+  const diskBytes=()=>fs.readdirSync(dir).filter(n=>n.endsWith('.blob')).reduce((n,f)=>n+fs.statSync(dir+'/'+f).size,0)
+  async function until(predicate){
+    for(let i=0;i<150;i++){
+      if(predicate()) return
+      await delay(30)
+    }
+    assert.fail('Неожиданный размер файлов на диске: '+diskBytes())
+  }
+  const headers={'X-Owner':'a'.repeat(48)}
+  const partial=http.request(base+'/bins?name=unfinished',{method:'POST',headers:{...headers,'Content-Length':'1048576'}})
+  partial.on('error',()=>{})
+  partial.write(Buffer.alloc(1024))
+  await until(()=>diskBytes()===1024)
+  partial.destroy()
+  await until(()=>diskBytes()===0)
+  const admin=await (await fetch(base+'/api/admin',{headers:{'X-Admin':fs.readFileSync(dir+'/admin-password.txt','utf8')}})).json()
+  assert.equal(admin.stats.count,0)
+  if(!process.env.CANCEL_BROWSER) return
+  const browser=await chromium.launch({channel:'chrome'})
+  t.after(()=>browser.close())
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  page.setDefaultTimeout(7500)
+  await page.goto(base)
+  await page.waitForSelector('#pick')
+  const network=await page.context().newCDPSession(page)
+  await network.send('Network.enable')
+  await network.send('Network.emulateNetworkConditions',{offline:false,latency:10,downloadThroughput:-1,uploadThroughput:65536})
+  const file=(name,size)=>({name,mimeType:'application/octet-stream',buffer:Buffer.alloc(size)})
+  const large=file('large.bin',900000)
+  const calls=[]
+  page.on('request',req=>{if(req.method()==='POST' && req.url().includes('/bins')) calls.push(new URL(req.url()).searchParams.get('name'))})
+  await page.setInputFiles('#files',large)
+  await page.waitForFunction(()=>document.querySelector('#percent').value>0)
+  await page.click('#cancelUpload')
+  await page.getByText('Загрузка отменена.').waitFor()
+  assert.equal(page.url(),base+'/')
+  await until(()=>diskBytes()===0)
+  await page.setInputFiles('#files',[file('first.txt',10),large,file('queued.txt',10)])
+  await page.waitForFunction(()=>document.querySelector('#state').textContent.includes('2 из 3') && document.querySelector('#percent').value>0)
+  await page.click('#cancelUpload')
+  await page.getByText('Загрузка отменена.').waitFor()
+  await until(()=>diskBytes()===10)
+  assert.deepEqual(calls,['large.bin','first.txt','large.bin'])
+  assert.equal(await page.locator('.file').count(),1)
+  assert.equal(await page.textContent('#error'),'')
+  await network.detach()
+  await page.setInputFiles('#files',large)
+  await page.waitForSelector('.file:nth-child(2)')
+  assert.equal(diskBytes(),900010)
 })
 
 test('BinCloud',async t=>{

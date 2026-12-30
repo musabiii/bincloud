@@ -104,7 +104,10 @@ progress::-webkit-progress-value{background:var(--purple)}
 #drop.compact{margin-top:20px;padding:16px}
 .compact img,.compact h2,.compact p{display:none}
 .compact #pick{margin:0;background:transparent;color:var(--purple);box-shadow:none;padding:0}
-#busy{margin-top:18px;overflow-wrap:anywhere}
+#busy{margin-top:16px;text-align:left;overflow-wrap:anywhere;scroll-margin:20px}
+#state{min-width:0;font-size:15px}
+#cancelUpload{flex:none;padding:9px 14px;background:#fff0f3;color:#b52442;font-size:14px}
+#uploadNotice:not(:empty){margin-top:14px;font-size:14px}
 @media(max-width:600px){
 .file{gap:6px}.file .removeFile{padding:7px}
 header{padding:18px 4%}.brand{font-size:21px}.brand svg{width:34px}

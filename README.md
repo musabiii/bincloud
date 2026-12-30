@@ -31,6 +31,7 @@ Run `docker compose down` to stop the stack and keep its volumes. Keep the data 
 ## Sharing files
 
 - Choose a lifetime before uploading. The default is **one hour** and **1 GiB per link**. Adding files never extends the original expiry time.
+- Cancel an upload to stop the current transfer and clear the queue. Completed files remain available. Once the browser has sent the entire file, you can still cancel the remaining queue.
 - Share the URL or scan the locally generated QR code. Recipients can download individual files or a streaming ZIP containing the files available to them.
 - To transfer a link between browsers, click **Получить по коду** on the receiving home page. On the owner's device, select **Передать по коду**, enter the six digits and press **Продолжить**. Check both codes match and the intended receiver shows **Запрос получен** before pressing **Передать**. The download page opens automatically. The single-use code lasts two minutes and never transfers ownership.
 
