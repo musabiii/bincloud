@@ -69,7 +69,7 @@ The default scan limit is 100 MiB, configurable up to 1024 MiB. By default, file
 
 ## Deployment and configuration
 
-For **Coolify**, choose Docker Compose from Git, use [compose.yaml](compose.yaml) at the repository root, and route your HTTPS domain to port 3000 of `bincloud`. Preserve both volumes. Set `PUBLIC_URL` to the public origin. Adjust proxy upload limits and timeouts for large files. The health endpoint is `GET /config`. A standalone [Dockerfile](Dockerfile) is available for installations with an external scanner.
+For **Coolify**, choose Docker Compose from Git, use [compose.coolify.yaml](compose.coolify.yaml) at the repository root, and route your HTTPS domain to port 3000 of `bincloud`. This variant bundles the scanner configuration and publishes no host ports. Preserve both volumes. Set `PUBLIC_URL` to the public origin. Adjust proxy upload limits and timeouts for large files. The health endpoint is `GET /config`. A standalone [Dockerfile](Dockerfile) is available for installations with an external scanner.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
