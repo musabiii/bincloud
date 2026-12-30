@@ -8,6 +8,160 @@ import net from 'node:net'
 import {setTimeout as delay} from 'node:timers/promises'
 import {fromBufferPromise} from 'yauzl'
 import {text} from 'node:stream/consumers'
+import {createPairing,clientIp} from './pairing.js'
+import {DatabaseSync} from 'node:sqlite'
+
+function pairFixture(t,draw){
+  let now=0
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const start=()=>createPairing(id=>id==='demo'?{owner:'owner'}:null,db,{now:()=>now,draw})
+  let pair=start()
+  const issue=(browser='a',ip='127.0.0.1')=>pair.handle({method:'POST',socket:{remoteAddress:ip},
+    headers:{'x-pair-action':'receive','x-pair-browser':browser.repeat(48)}})
+  const send=(code,owner='owner',action='send',proof)=>pair.handle({method:'POST',headers:{
+    'x-pair-action':action,'x-pair-bin':'demo','x-owner':owner,'x-pair-code':code,'x-pair-proof':proof}})
+  const poll=(ticket,method='GET')=>pair.handle({method,headers:{'x-pair-ticket':ticket}})
+  return {issue,send,poll,advance:ms=>{now+=ms;pair.clean()},restart:()=>{pair=start()}}
+}
+
+test('Ссылка выдаётся один раз, только после подтверждения отправителем',t=>{
+  const {issue,send,poll,advance}=pairFixture(t)
+  const first=issue(),second=issue('b')
+  assert.match(first.code,/^\d{6}$/)
+  assert.notEqual(first.code,second.code)
+  assert.throws(()=>send(first.code,'guest'),{status:403})
+  assert.throws(()=>poll(first.code),{status:410})
+  const {proof}=send(first.code)
+  const confirm=()=>send(first.code,'owner','confirm',proof)
+  assert.throws(confirm,{status:409})
+  assert.throws(()=>send(first.code),{status:404})
+  assert.deepEqual(poll(second.ticket),{waiting:true})
+  assert.deepEqual(poll(first.ticket),{confirming:true})
+  assert.throws(()=>send(first.code,'owner','confirm',first.ticket),{status:410})
+  assert.ok(confirm().sent)
+  assert.throws(confirm,{status:410})
+  assert.deepEqual(poll(first.ticket),{id:'demo'})
+  assert.throws(()=>poll(first.ticket),{status:410})
+  poll(second.ticket,'DELETE')
+  assert.throws(()=>send(second.code),{status:404})
+  const last=issue()
+  advance(120000)
+  assert.throws(()=>send(last.code),{status:404})
+  assert.throws(()=>poll(last.ticket),{status:410})
+  for(let n=0;n<5;n++) assert.throws(()=>send('invalid'),{status:404})
+  assert.throws(()=>send('invalid'),{status:429})
+})
+
+test('Один код на браузер, три активных на IP, отмена и истечение подтверждения',t=>{
+  const {issue,send,poll,advance}=pairFixture(t)
+  const a=issue(),b=issue('b'),c=issue('c')
+  assert.throws(()=>issue('d'),{status:429})
+  const next=issue()
+  assert.throws(()=>poll(a.ticket),{status:410})
+  assert.ok(poll(next.ticket).waiting)
+  assert.ok(issue('d','192.0.2.2'))
+  const {proof}=send(b.code)
+  send(b.code,'owner','cancel',proof)
+  assert.throws(()=>poll(b.ticket),{status:410})
+  assert.ok(issue('e'))
+  const pending=send(c.code)
+  poll(c.ticket)
+  advance(120000)
+  assert.throws(()=>send(c.code,'owner','confirm',pending.proof),{status:410})
+})
+
+test('Лимит десяти кодов за скользящую минуту действует на IP',t=>{
+  const {issue,advance}=pairFixture(t)
+  for(let n=0;n<10;n++) issue()
+  advance(59999)
+  assert.throws(()=>issue('f','::ffff:127.0.0.1'),{status:429})
+  assert.ok(issue('f','192.0.2.2'))
+  advance(1)
+  assert.ok(issue())
+  const req={socket:{remoteAddress:'127.0.0.1'},headers:{'x-forwarded-for':'192.0.2.3, 192.0.2.4'}}
+  assert.equal(clientIp(req,0),'127.0.0.1')
+  assert.equal(clientIp(req,1),'192.0.2.4')
+})
+
+test('Резервирование использованного кода переживает перезапуск',t=>{
+  const draws=[123456,123456,222222,123456,333333,123456]
+  const {issue,poll,send,advance,restart}=pairFixture(t,()=>draws.shift())
+  const a=issue()
+  const {proof}=send(a.code)
+  poll(a.ticket)
+  send(a.code,'owner','confirm',proof)
+  poll(a.ticket)
+  restart()
+  assert.equal(issue().code,'222222')
+  advance(719999)
+  assert.equal(issue().code,'333333')
+  advance(1)
+  assert.equal(issue().code,'123456')
+})
+
+test('Передача с телефона на компьютер по коду',{skip:!process.env.PAIR_BROWSER,timeout:30000},async t=>{
+  const dir=fs.mkdtempSync('.check-')
+  const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',HOST:'127.0.0.1',DATA_DIR:dir,PUBLIC_URL:''},stdio:['ignore','pipe','inherit']})
+  t.after(async()=>{
+    if(server.exitCode===null){server.kill();await once(server,'exit')}
+    fs.rmSync(dir,{recursive:true,force:true})
+  })
+  const base=String((await once(server.stdout,'data'))[0]).trim().split(' ')[1].replace('localhost','127.0.0.1')
+  const sender=await chromium.launch({channel:'chrome'})
+  t.after(()=>sender.close())
+  const receiver=await chromium.launch({channel:'chrome'})
+  t.after(()=>receiver.close())
+  const phone=await sender.newPage({viewport:{width:390,height:844}})
+  const pc=await receiver.newPage({viewport:{width:1280,height:850}})
+  for(const page of [phone,pc]){
+    page.setDefaultTimeout(6000)
+    page.on('pageerror',console.error)
+    await page.goto(base)
+    await page.waitForSelector('#pick')
+  }
+  await phone.setInputFiles('#files',{name:'Заметки.txt',mimeType:'text/plain',buffer:Buffer.from('BinCloud')})
+  await phone.click('#sendCode')
+  await pc.click('#receiveCode')
+  await pc.waitForSelector('#pairCode')
+  const cancelled=await pc.textContent('#pairCode')
+  const cancel=pc.waitForResponse(r=>r.url().endsWith('/pair') && r.request().method()==='DELETE')
+  await pc.click('#cancelPair')
+  await cancel
+  await phone.fill('#pairInput',cancelled)
+  await phone.click('#submitPair')
+  await phone.waitForSelector('#pairResult[data-error]')
+  await pc.click('#receiveCode')
+  await pc.waitForSelector('#pairCode')
+  const code=await pc.textContent('#pairCode')
+  assert.match(code,/^\d{3} \d{3}$/)
+  await phone.fill('#pairInput',code)
+  await phone.click('#submitPair')
+  await pc.getByText(/Запрос получен/).waitFor()
+  assert.equal(pc.url(),base+'/')
+  assert.equal(await phone.inputValue('#pairInput'),code)
+  await phone.click('#cancelSend')
+  await pc.waitForSelector('#renewPair')
+  await pc.click('#renewPair')
+  await pc.waitForSelector('#pairCode')
+  const renewed=await pc.textContent('#pairCode')
+  await phone.click('#sendCode')
+  await phone.fill('#pairInput',renewed)
+  await phone.click('#submitPair')
+  await pc.getByText(/Запрос получен/).waitFor()
+  assert.equal(pc.url(),base+'/')
+  assert.equal(await phone.inputValue('#pairInput'),renewed)
+  await phone.click('#submitPair')
+  await phone.waitForSelector('#pairResult[data-sent]')
+  await pc.waitForURL(phone.url())
+  await pc.waitForSelector('.file a')
+  assert.equal(await pc.isVisible('#pick'),false)
+  assert.equal(await pc.isVisible('#sendCode'),false)
+  assert.equal(await pc.isVisible('#deleteBin'),false)
+  assert.equal(await pc.locator('.removeFile').count(),0)
+  assert.ok(await phone.isVisible('#deleteBin'))
+  assert.equal(await pc.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('bincloud.owner.'))),false)
+})
 
 async function unpack(buffer){
   const zip=await fromBufferPromise(buffer)

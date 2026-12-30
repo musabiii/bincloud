@@ -66,6 +66,12 @@ dialog::backdrop{background:#17143563;backdrop-filter:blur(4px)}
 dialog p{margin:10px 0 22px}
 dialog label{display:block;margin:24px 0 8px}
 dialog select,#matrix,dialog button{width:100%}
+.pairButton{margin-top:16px;background:#f3f0ff;color:#5938d4;width:100%;font-size:15px}
+#receiveCode{margin-top:24px}
+#pairCode,#pairInput{display:block;width:100%;text-align:center;font:700 clamp(28px,8vw,40px) monospace;letter-spacing:.1em;color:var(--purple);background:#f6f4ff;border-radius:14px;padding:14px 0}
+#pairInput::placeholder{color:#aba2ca}
+#pairResult[data-error]{color:#ad304a}
+#pairResult[data-sent]{color:#17724e}
 #share{text-align:left}
 .row{margin-top:10px;gap:8px}
 #link{flex:1;background:#f8f8fd}

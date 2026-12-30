@@ -17,6 +17,7 @@
 <div hidden id="share">
 <label for="link">Ссылка для скачивания</label>
 <div class="row"><input id="link" readonly><button id="copy" data-icon="copy">Копировать</button><button id="qr" class="light" data-icon="qr">QR-код</button></div>
+<button id="sendCode" class="pairButton" data-icon="devices" hidden>Передать по коду</button>
 <div class="meta"><span id="usage"></span><span id="timer" data-icon="clock"></span></div>
 <progress id="meter"></progress>
 <div class="row archive"><b id="fileCount"></b><a id="zip" data-icon="download" download><span id="zipLabel"></span></a></div>
@@ -32,6 +33,7 @@
 <div><label data-icon="storage">Лимит на ссылку</label><strong id="limit"></strong></div></div>
 <div id="busy" hidden><span id="state"></span><progress id="percent" max="100"></progress></div>
 <button id="deleteBin" hidden data-icon="trash">Удалить хранилище</button>
+<button id="receiveCode" class="pairButton" data-icon="devices" hidden>Получить по коду</button>
 </section>
 <p role="alert" id="error"></p>
 <div id="note" data-icon="shield">Файлы удалятся автоматически по истечении срока</div>
@@ -42,6 +44,21 @@
 </section>
 <a id="new" href="/" hidden>Создать новую ссылку</a>
 </main>
+<dialog id="receiveDialog" aria-labelledby="receiveTitle">
+<h2 id="receiveTitle">Получить файлы</h2>
+<p id="receiveHint">На другом устройстве откройте хранилище, нажмите «Передать по коду» и введите эти шесть цифр.</p>
+<output id="pairCode"></output>
+<p id="pairWait"></p>
+<div class="row"><button id="cancelPair" class="light">Отмена</button><button id="renewPair" hidden>Новый код</button></div>
+</dialog>
+<dialog id="sendDialog" aria-labelledby="sendTitle">
+<h2 id="sendTitle">Передать ссылку</h2>
+<form id="pairForm">
+<p id="sendHint">На другом устройстве откройте главную страницу BinCloud и нажмите «Получить по коду».</p>
+<input id="pairInput" type="text" inputmode="numeric" autocomplete="off" placeholder="000 000" aria-label="Шестизначный код" pattern="[0-9]{6}" required>
+<p id="pairResult" role="status">Получатель сможет только скачивать файлы.</p>
+<div class="row"><button type="button" class="light" id="cancelSend">Отмена</button><button id="submitPair">Продолжить</button></div>
+</form></dialog>
 <dialog id="deletion" aria-labelledby="deleteTitle">
 <h2 id="deleteTitle"></h2><p id="deleteInfo"></p>
 <div class="row"><button id="cancelDelete" class="light" autofocus>Отмена</button><button id="confirmDelete">Удалить</button></div>

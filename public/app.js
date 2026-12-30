@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id)
 const paths = {
+  devices:'M14 16H3V4h16v3M6 20h6m-3-4v4M15 10h7v11h-7zM18 18h1',
   folder:'M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20',
   arrow:'M9 5l7 7-7 7',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
@@ -123,6 +124,7 @@ function expire() {
   $('card').hidden=$('note').hidden=true
   $('new').hidden=false
   $('code').close()
+  $('sendDialog').close()
   $('deletion').close()
   $('title').textContent='Ссылка недоступна'
   $('intro').textContent='Срок хранения истёк или ссылка неверна.'
@@ -159,6 +161,8 @@ function render(data) {
   $('options').hidden=true
   $('drop').hidden=!bin.owner
   $('deleteBin').hidden=!bin.owner
+  $('sendCode').hidden=!bin.owner
+  $('receiveCode').hidden=true
   $('drop').classList.add('compact')
   $('pick').innerHTML=icon('plus')+'Добавить файлы'
   $('title').textContent=bin.owner?'Ссылка готова':'Файлы для скачивания'
@@ -245,6 +249,7 @@ async function init() {
   if(id) await refresh()
   else {
     $('card').hidden=false
+    $('receiveCode').hidden=false
     refreshMine()
     setInterval(refreshMine,30000)
     setInterval(tickMine,1000)
@@ -272,6 +277,7 @@ function upload(file) {
 async function add(files) {
   if(!files.length || busy || deleting || expired || !config || (id && !bin?.owner)) return
   $('deleteBin').disabled=true
+  $('receiveCode').disabled=true
   busy=$('pick').disabled=$('ttl').disabled=true
   $('busy').hidden=false
   $('error').textContent=''
@@ -299,6 +305,7 @@ async function add(files) {
     $('error').textContent=errors.join(' · ')
     busy=$('pick').disabled=$('ttl').disabled=false
     $('deleteBin').disabled=false
+    $('receiveCode').disabled=false
     $('busy').hidden=true
   }
 }
@@ -336,5 +343,161 @@ $('qr').onclick=async()=>{
     $('hint').textContent=['localhost','127.0.0.1','[::1]'].includes(new URL(link).hostname)?'Этот адрес работает только на компьютере. Откройте сервис по сетевому адресу или задайте PUBLIC_URL.':'Наведите камеру телефона на QR-код'
     $('code').showModal()
   } catch(e) {report(e)}
+}
+async function pairRequest(method,headers){
+  const res=await fetch('/pair',{method,headers,redirect:'error',keepalive:method==='DELETE'||headers['X-Pair-Action']==='cancel',signal:AbortSignal.timeout(8000)})
+  const data=await res.json()
+  if(!res.ok) throw Object.assign(Error(data.error),{status:res.status})
+  return data
+}
+let receiver,transfer
+const receiveHint=$('receiveHint').textContent
+const sendHint=$('sendHint').textContent
+function browserKey(){
+  const name='bincloud.pair.browser'
+  if(!localStorage.getItem(name)){
+    const value=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('')
+    localStorage.setItem(name,value)
+  }
+  return localStorage.getItem(name)
+}
+function cancelReceive(){
+  const current=receiver
+  receiver=null
+  if(!current) return
+  clearInterval(current.timer)
+  if(current.ticket) pairRequest('DELETE',{'X-Pair-Ticket':current.ticket}).catch(()=>{})
+}
+function endReceive(message){
+  cancelReceive()
+  $('pairCode').hidden=true
+  $('pairWait').textContent=message
+  $('renewPair').hidden=false
+}
+async function receive(){
+  if(id || busy) return
+  cancelReceive()
+  const current=receiver={}
+  $('renewPair').hidden=$('pairCode').hidden=true
+  $('pairWait').textContent='Получаем код…'
+  $('receiveHint').textContent=receiveHint
+  $('receiveDialog').showModal()
+  try {
+    const {ticket,code,ttl}=await pairRequest('POST',{'X-Pair-Action':'receive','X-Pair-Browser':browserKey()})
+    if(current!==receiver) return pairRequest('DELETE',{'X-Pair-Ticket':ticket}).catch(()=>{})
+    current.ticket=ticket
+    $('pairCode').textContent=code.slice(0,3)+' '+code.slice(3)
+    $('pairCode').hidden=false
+    const until=Date.now()+ttl
+    async function poll(){
+      const seconds=Math.ceil((until-Date.now())/1000)
+      if(seconds<=0) return endReceive('Время ожидания истекло.')
+      $('pairWait').textContent=(current.confirming?'Ждём подтверждения':'Ожидаем ссылку')+' · '+clockText(seconds).slice(3)
+      if(current.checking) return
+      current.checking=true
+      try{
+        const data=await pairRequest('GET',{'X-Pair-Ticket':ticket})
+        if(receiver!==current || !$('receiveDialog').open) return
+        if(data.confirming){
+          current.confirming=true
+          $('receiveHint').textContent='Запрос получен. Подтвердите передачу на отправляющем устройстве. Если вы не ждали запрос, нажмите «Отмена».'
+        }
+        if(/^[\w-]{24}$/.test(data.id)){
+          current.ticket=null
+          cancelReceive()
+          location.assign('/b/'+data.id)
+        }
+      }catch(e){
+        if(receiver!==current) return
+        if(e.status===410) endReceive(e.message)
+        else $('pairWait').textContent='Нет связи. Повторяем запрос…'
+      }finally{current.checking=false}
+    }
+    current.timer=setInterval(poll,1000)
+    poll()
+  }catch(e){
+    if(current===receiver) endReceive(e.status?e.message:'Не удалось получить код. Проверьте соединение.')
+  }
+}
+$('receiveCode').onclick=$('renewPair').onclick=receive
+$('receiveDialog').onclose=cancelReceive
+$('cancelPair').onclick=()=>$('receiveDialog').close()
+window.addEventListener('pagehide',()=>{
+  cancelReceive()
+  cancelTransfer()
+  $('sendDialog').close()
+  $('receiveDialog').close()
+})
+function cancelTransfer(){
+  const pending=transfer
+  transfer=null
+  if(pending?.proof && !pending.submitting) sendAction(pending,'cancel').catch(()=>{})
+}
+function sendAction(pending,action){
+  return pairRequest('POST',{'X-Pair-Action':action,'X-Pair-Code':pending.code,'X-Pair-Bin':id,
+    'X-Owner':owner,'X-Pair-Proof':pending.proof||''})
+}
+$('sendDialog').onclose=cancelTransfer
+$('sendCode').onclick=()=>{
+  $('pairForm').reset()
+  $('pairInput').readOnly=false
+  $('sendHint').textContent=sendHint
+  $('submitPair').textContent='Продолжить'
+  $('pairInput').hidden=$('submitPair').hidden=false
+  $('cancelSend').textContent='Отмена'
+  $('pairResult').removeAttribute('data-error')
+  $('pairResult').removeAttribute('data-sent')
+  $('pairResult').textContent='Получатель сможет только скачивать файлы.'
+  $('sendDialog').showModal()
+  $('pairInput').focus()
+}
+$('cancelSend').onclick=()=>$('sendDialog').close()
+$('pairInput').oninput=e=>{e.target.value=e.target.value.replace(/\s/g,'')}
+$('pairForm').onsubmit=async e=>{
+  e.preventDefault()
+  if(!bin?.owner || expired || $('submitPair').disabled || $('submitPair').hidden) return
+  $('submitPair').disabled=$('sendCode').disabled=true
+  const result=$('pairResult')
+  const pending=transfer??={code:$('pairInput').value}
+  const confirming=!!pending.proof
+  pending.submitting=true
+  $('pairInput').readOnly=true
+  try{
+    const data=await sendAction(pending,confirming?'confirm':'send')
+    if(transfer!==pending || !$('sendDialog').open){
+      if(data.proof) sendAction({...pending,proof:data.proof},'cancel').catch(()=>{})
+      return
+    }
+    result.removeAttribute('data-error')
+    if(!confirming){
+      pending.proof=data.proof
+      $('sendHint').textContent='Сверьте код с экраном получателя.'
+      $('pairInput').value=pending.code.slice(0,3)+' '+pending.code.slice(3)
+      result.textContent='Подтвердите передачу, только если на нужном устройстве появилось сообщение «Запрос получен».'
+      $('submitPair').textContent='Передать'
+      $('cancelSend').focus()
+      return
+    }
+    transfer=null
+    $('sendHint').textContent=''
+    result.dataset.sent=''
+    result.textContent='Ссылка передана. Хранилище откроется на другом устройстве.'
+    $('pairInput').hidden=$('submitPair').hidden=true
+    $('cancelSend').textContent='Готово'
+  }catch(e){
+    result.dataset.error=''
+    result.textContent=e.status?e.message:'Не удалось передать ссылку. Проверьте соединение.'
+    if(!confirming || e.status===410){
+      transfer=null
+      $('pairInput').readOnly=false
+      $('pairInput').value=pending.code
+      $('pairInput').select()
+      $('sendHint').textContent=sendHint
+      $('submitPair').textContent='Продолжить'
+    }
+  }finally{
+    pending.submitting=false
+    $('submitPair').disabled=$('sendCode').disabled=false
+  }
 }
 init().catch(report)

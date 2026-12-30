@@ -12,6 +12,7 @@ services:
       start_period: 10s
     environment:
       CLAMAV_HOST: clamav
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       MAX_MB: ${MAX_MB:-1024}

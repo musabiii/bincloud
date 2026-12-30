@@ -8,6 +8,7 @@ import {pipeline} from 'node:stream/promises'
 import QRCode from 'qrcode'
 import {ZipFile} from 'yazl'
 import {antivirus} from './antivirus.js'
+import {createPairing} from './pairing.js'
 
 const env = process.env
 function number(key, fallback) {
@@ -138,6 +139,7 @@ async function admin(req,url) {
 const pending = new Map()
 const list = id => query('SELECT id,name,size,scan,scanMs FROM files WHERE bin=? ORDER BY rowid').all(id).map(scanner.visible)
 const find = id => query('SELECT * FROM bins WHERE id=? AND expires>?').get(id,Date.now())
+const pairing=createPairing(find,db,{hops:Number(env.TRUSTED_PROXY_HOPS??0)})
 const summary=query(`SELECT b.id,b.rowid AS seq,b.expires,count(f.id) AS count,
   coalesce(sum(f.size),0) AS size,
   (SELECT name FROM files WHERE bin=b.id ORDER BY rowid LIMIT 1) AS name
@@ -173,6 +175,7 @@ function removeContent(id,files,fileId){
   }
 }
 function clean() {
+  pairing.clean()
   query('DELETE FROM bins WHERE expires <= ?').run(Date.now())
   const live = new Set(query("SELECT id FROM files WHERE scan!='infected'").all().map(f=>f.id))
   for (const name of fs.readdirSync(dir)) {
@@ -278,6 +281,7 @@ const server = http.createServer(async (req,res)=>{
       res.setHeader('X-Robots-Tag','noindex, nofollow')
     }
     if (path.startsWith('/api/admin')) return send(await admin(req,url))
+    if (path==='/pair') return send(pairing.handle(req))
     if (path==='/mine' && req.method==='POST') return send(await ownedBins(req))
     if (req.method==='GET') {
       if(path==='/robots.txt'){

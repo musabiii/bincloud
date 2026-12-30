@@ -32,6 +32,9 @@ Run `docker compose down` to stop the stack and keep its volumes. Keep the data 
 
 - Choose a lifetime before uploading. The default is **one hour** and **1 GiB per link**. Adding files never extends the original expiry time.
 - Share the URL or scan the locally generated QR code. Recipients can download individual files or a streaming ZIP containing the files available to them.
+- To transfer a link between browsers, click **Получить по коду** on the receiving home page. On the owner's device, select **Передать по коду**, enter the six digits and press **Продолжить**. Check both codes match and the intended receiver shows **Запрос получен** before pressing **Передать**. The download page opens automatically. The single-use code lasts two minutes and never transfers ownership.
+
+Each browser profile can wait for one transfer at a time. Each IP can have three active sessions and request ten codes in a rolling minute. Each share allows six code attempts per minute. Codes remain reserved for ten minutes beyond their two-minute lifetime.
 - Return to your active shares on the home page in the same browser profile. Owner keys live in local storage on the original site. Clearing site data removes your ability to edit those shares.
 - Delete individual files or revoke the entire link. Expired links stop accepting downloads immediately. The cleanup job runs every 30 seconds and on startup. Downloads already in progress may finish.
 
@@ -76,6 +79,7 @@ For **Coolify**, choose Docker Compose from Git, use [compose.coolify.yaml](comp
 | `PUBLIC_URL` | Browser origin | Base URL for links and QR codes. Enables canonical URL and homepage sitemap. |
 | `BIND_ADDRESS` / `HOST_PORT` | `127.0.0.1` / `3000` | Compose host interface and port |
 | `ADMIN_PASSWORD` | Generated | Initial admin login |
+| `TRUSTED_PROXY_HOPS` | 0, Coolify uses 1 | Number of trusted HTTP proxies for IP limits. Only enable behind a fixed proxy chain with direct access blocked. |
 | `MAX_MB` / `TOTAL_MB` | `1024` / `20480` | Per-share and server-wide quotas in MiB |
 | `DEFAULT_MINUTES` / `MAX_MINUTES` | `60` / `10080` | Default and maximum lifetime |
 | `CLAMAV_HOST` / `CLAMAV_PORT` | `127.0.0.1` / `3310` | External clamd endpoint. Compose uses host `clamav`. |
